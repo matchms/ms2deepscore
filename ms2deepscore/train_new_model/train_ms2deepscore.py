@@ -9,6 +9,7 @@ from typing import Optional, Union
 import numpy as np
 from matplotlib import pyplot as plt
 
+from ms2deepscore.models.load_model import load_model
 from ms2deepscore.models.SiameseSpectralModel import (SiameseSpectralModel,
                                                       train)
 from ms2deepscore.SettingsMS2Deepscore import SettingsMS2Deepscore
@@ -59,6 +60,13 @@ def train_ms2ds_model(
                     patience=settings.patience,
                     loss_function=settings.loss_function,
                     checkpoint_filename=output_model_file_name, lambda_l1=0, lambda_l2=0)
+
+    # `train` saves the model with the lowest validation loss to `output_model_file_name`,
+    # but `model` itself ends with the weights of the last epoch. Restore the saved weights,
+    # so that the ONNX export and the returned model (used to train the embedding evaluator)
+    # are the same model as the saved checkpoint.
+    if os.path.isfile(output_model_file_name) and np.isfinite(history["val_losses"]).any():
+        model.load_state_dict(load_model(output_model_file_name).state_dict())
     model.export_to_onnx(results_folder)
 
     return model, history
