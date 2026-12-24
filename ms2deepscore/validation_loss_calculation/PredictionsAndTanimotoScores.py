@@ -34,7 +34,12 @@ class PredictionsAndTanimotoScores:
         self._check_input_data()
         # remove predictions between the same spectrum
         if self.symmetric:
-            np.fill_diagonal(self.predictions_df.values, np.nan)
+            # Work on a copy: with pandas >= 3 (copy-on-write) .values is a read-only view.
+            predictions = self.predictions_df.to_numpy(copy=True)
+            np.fill_diagonal(predictions, np.nan)
+            self.predictions_df = pd.DataFrame(
+                predictions, index=self.predictions_df.index, columns=self.predictions_df.columns
+            )
 
     def _check_input_data(self):
         """Checks that the prediction_df and tanimoto_df have the expected format.
