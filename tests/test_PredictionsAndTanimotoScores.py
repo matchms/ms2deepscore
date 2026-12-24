@@ -27,12 +27,9 @@ def dummy_tanimoto_scores(num_of_unique_inchikeys, num_of_unique_inchikeys2):
     for inchikey in dummy_inchikeys:
         for inchikey_2 in dummy_inchikeys_2:
             if inchikey == inchikey_2:
-                tanimoto_scores[inchikey][inchikey_2] = 1.0
-            else:
-                try:
-                    tanimoto_scores[inchikey][inchikey_2] = tanimoto_scores[inchikey_2][inchikey]
-                except KeyError:
-                    continue
+                tanimoto_scores.loc[inchikey_2, inchikey] = 1.0
+            elif inchikey in tanimoto_scores.columns and inchikey_2 in tanimoto_scores.index:
+                tanimoto_scores.loc[inchikey_2, inchikey] = tanimoto_scores.loc[inchikey, inchikey_2]
     return tanimoto_scores
 
 
@@ -50,7 +47,7 @@ def create_dummy_predictions_symmetric(tanimoto_scores: pd.DataFrame):
         predictions = pd.concat([predictions, pd.DataFrame([new_row])])
     for inchikey in random_half_of_inchikeys:
         predictions["new_copy"] = predictions[inchikey]
-        predictions.rename(columns={'new_copy': inchikey}, inplace=True)
+        predictions = predictions.rename(columns={'new_copy': inchikey})
     random_noise = np.random.normal(loc=0, scale=0.1, size=predictions.shape)
     predictions = predictions + random_noise
     symmetric_predictions = (predictions + predictions.T) / 2
@@ -76,7 +73,7 @@ def create_dummy_predictions_not_symmetric(tanimoto_scores: pd.DataFrame):
     inchikeys_2 = list(predictions.columns)
     for inchikey in random.sample(inchikeys_2, len(inchikeys_2)//2):
         predictions["new_copy"] = predictions[inchikey]
-        predictions.rename(columns={'new_copy': inchikey}, inplace=True)
+        predictions = predictions.rename(columns={'new_copy': inchikey})
     random_noise = np.random.normal(loc=0, scale=0.1, size=predictions.shape)
     predictions = predictions + random_noise
     # Set diagonal to nan

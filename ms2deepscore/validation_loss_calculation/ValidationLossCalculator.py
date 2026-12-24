@@ -203,7 +203,10 @@ class ValidationLossCalculator:
                     loss_df = self._get_block_loss_df(predictions_df, tanimoto_df_block, base_loss_type)
 
                     if chunk_idx_i == chunk_idx_j:
-                        np.fill_diagonal(loss_df.values, np.nan)
+                        # Work on a copy: with pandas >= 3 (copy-on-write) .values is a read-only view.
+                        loss_values = loss_df.to_numpy(copy=True)
+                        np.fill_diagonal(loss_values, np.nan)
+                        loss_df = pd.DataFrame(loss_values, index=loss_df.index, columns=loss_df.columns)
 
                     block_sum, block_count = self._aggregate_block_to_inchikey_pairs(loss_df)
 
